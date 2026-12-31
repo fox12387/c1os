@@ -1,0 +1,11 @@
+# C1 OS boot configuration for Raspberry Pi 3B+
+# Load kernel8.img at 0x80000 and start in AArch64 mode
+arm_64bit=1
+
+# Enable UART support; UART0 clock is 48MHz by default (only applies to UART0)
+enable_uart=1
+init_uart_clock=48000000
+init_uart_baud=115200
+
+# Optional: free PL011 from onboard Bluetooth (uncomment if console is noisy)
+# dtoverlay=disable-bt

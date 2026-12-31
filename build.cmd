@@ -1,0 +1,23 @@
+@echo off
+rem C1 OS build script (no make required) - Milestone M0
+rem Toolchain lives on D:\opt\arm-gnu-toolchain-14.3.rel1
+set PATH=D:\opt\arm-gnu-toolchain-14.3.rel1\bin;%PATH%
+cd /d "%~dp0"
+
+set FLAGS=-Wall -Wextra -ffreestanding -nostdlib -fno-builtin -fno-stack-protector -mgeneral-regs-only -O2 -march=armv8-a -mcmodel=small -Iinclude
+
+if not exist build mkdir build
+
+aarch64-none-elf-gcc %FLAGS% -c src/boot.S -o build/boot.o || goto :fail
+aarch64-none-elf-gcc %FLAGS% -c src/uart.c -o build/uart.o || goto :fail
+aarch64-none-elf-gcc %FLAGS% -c src/main.c -o build/main.o || goto :fail
+aarch64-none-elf-gcc %FLAGS% -nostdlib -T kernel.ld -o kernel8.elf build/boot.o build/uart.o build/main.o || goto :fail
+aarch64-none-elf-objcopy -O binary kernel8.elf kernel8.img || goto :fail
+
+echo Build OK: kernel8.img
+aarch64-none-elf-size kernel8.elf
+exit /b 0
+
+:fail
+echo BUILD FAILED
+exit /b 1

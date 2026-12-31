@@ -1,0 +1,45 @@
+# C1 OS continuous integration: build and boot-test in QEMU on GitHub's cloud.
+# Every push triggers: build kernel8.img, boot it in QEMU raspi3b,
+# and assert the serial output contains the M0 boot message.
+
+name: c1os-ci
+
+on: [push, workflow_dispatch]
+
+jobs:
+  boot-test:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Install cross toolchain and QEMU
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y gcc-aarch64-none-elf qemu-system-arm
+
+      - name: Build kernel8.img
+        run: |
+          make
+          aarch64-none-elf-size kernel8.elf
+
+      - name: Boot test in QEMU (raspi3b)
+        run: |
+          # Boot the kernel headless; QEMU runs until timeout because the
+          # kernel sleeps forever after printing. exit code 124 is expected.
+          timeout 20 qemu-system-aarch64 -M raspi3b \
+              -kernel kernel8.img -serial stdio -display none \
+              > serial.log 2>&1 || true
+          echo "--- serial output ---"
+          cat -A serial.log
+          # Assert the M0 acceptance line (with CR) is present exactly once
+          grep -q "C1 OS boot ok" serial.log
+          LINES=$(grep -c "C1 OS boot ok" serial.log)
+          echo "boot message count: $LINES"
+          [ "$LINES" -eq 1 ]
+
+      - name: Upload serial log artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: serial-log
+          path: serial.log
