@@ -29,12 +29,16 @@ static uint64_t l0_table[512] __attribute__((aligned(4096)));
 static uint64_t l1_table[512] __attribute__((aligned(4096)));
 static uint64_t l2_table[512] __attribute__((aligned(4096)));
 
-/* Stage-1 descriptor fields (ARMv8-A, DDI 0487) */
+/* Stage-1 descriptor fields (ARMv8-A, DDI 0487).
+ * AP[2:1] = 00 (bits[7:6] = 0): privileged RW, EL0 no access.  Do NOT
+ * set bit 6 ("RW at EL0 too"): a page writable by EL0 is treated as
+ * execute-never for privileged instruction fetch (ARMv8 XN rule),
+ * which makes every instruction fetch fault once the MMU is on. */
 #define DESC_TABLE      (3ULL << 0)   /* valid + next-level table      */
 #define DESC_BLOCK      (1ULL << 0)   /* valid + 2 MiB block (L2)      */
 #define DESC_AF         (1ULL << 10)  /* access flag - no access fault */
 #define DESC_SH_INNER   (3ULL << 8)   /* shareability: inner shareable */
-#define DESC_AP_RW_ALL  (1ULL << 6)   /* AP[2:1]=01: RW at EL0 and EL1 */
+#define DESC_AP_PRIV    (0ULL)        /* AP[2:1]=00: EL1 RW only       */
 #define ATTRIDX(n)      (((uint64_t)(n)) << 2)  /* AttrIndx -> MAIR    */
 
 /* L2 block indices (2 MiB each) for the special regions */
@@ -80,7 +84,7 @@ void mmu_init(void)
         }
 
         l2_table[i] = base | DESC_BLOCK | attr
-                    | DESC_AF | DESC_AP_RW_ALL | DESC_SH_INNER;
+                    | DESC_AF | DESC_AP_PRIV | DESC_SH_INNER;
     }
 
     /* MAIR_EL1: attr0 Normal WB, attr1 Normal NC, attr2 Device */
@@ -129,13 +133,13 @@ void mmu_init(void)
     uint64_t par;
     __asm__ volatile("at s1e1r, %0" :: "r"(0x80000UL));
     __asm__ volatile("isb; mrs %0, par_el1" : "=r"(par) : : "memory");
-    printf("M5: AT kernel 0x80000 -> PAR 0x", 0);
+    printf("M5: AT kernel 0x80000 -> PAR 0x");
     printf_x64(par);
     printf(" (%s)\n", (par & 1) ? "FAULT" : "ok");
 
     __asm__ volatile("at s1e1r, %0" :: "r"(0x3F201000UL));
     __asm__ volatile("isb; mrs %0, par_el1" : "=r"(par) : : "memory");
-    printf("M5: AT uart 0x3F201000 -> PAR 0x", 0);
+    printf("M5: AT uart 0x3F201000 -> PAR 0x");
     printf_x64(par);
     printf(" (%s)\n", (par & 1) ? "FAULT" : "ok");
 
