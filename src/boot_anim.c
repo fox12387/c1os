@@ -7,11 +7,14 @@
  *
  *   0.0 - 0.8 s  soft blue ripple rings expanding from center
  *   0.8 - 1.8 s  dark navy "C1" logo popping in with an ease-out
- *   1.8 - 3.0 s  six-color gradient bar filling left to right
+ *   1.8 - 3.0 s  six-color gradient bar sweeping left to right
  *   final frame  clean logo card, ready for the M4 test pattern
  *
- * All colors follow the studio palette: white background, soft blues,
- * dark navy marks, thin accent bars.
+ * Perf note: CI emulators run TCG far slower than a desktop, and the
+ * guest virtual clock lags wall time when the guest cannot keep up.
+ * So this animation deliberately avoids full-screen redraws and huge
+ * per-pixel scans - clearing is limited to the logo box, rings are
+ * few, and the bar sweeps in multi-pixel steps.
  */
 
 #include "boot_anim.h"
@@ -48,30 +51,31 @@ static void put_pixel(int x, int y, uint32_t color)
                   + (uint32_t)x * 4) = color;
 }
 
-/* Ring: pixels within [r-t, r]. Blue, alpha-blended toward white so
- * the ripple fades as it expands. */
+/* Ring arc: pixels within [r-t, r], blended toward white. Only the
+ * bounding square of the ring is scanned. */
 static void draw_ring(int cx, int cy, int r, int t, uint32_t rgb)
 {
     int x, y;
     int outer2 = r * r;
     int inner2 = (r - t) * (r - t);
+    int a = 255 - (r * 180 / 320);
+    uint32_t cr = ((rgb >> 16) & 0xFF), cg = ((rgb >> 8) & 0xFF),
+             cb = (rgb & 0xFF);
+
+    if (a < 0) {
+        a = 0;
+    }
+    cr = (cr * a + 255 * (255 - a)) / 255;
+    cg = (cg * a + 255 * (255 - a)) / 255;
+    cb = (cb * a + 255 * (255 - a)) / 255;
+    rgb = FB_RGB(cr, cg, cb);
 
     for (y = cy - r; y <= cy + r; y++) {
         for (x = cx - r; x <= cx + r; x++) {
             int dx = x - cx, dy = y - cy;
             int d2 = dx * dx + dy * dy;
             if (d2 <= outer2 && d2 >= inner2) {
-                /* alpha = outermost fades out; simple linear blend */
-                int a = 255 - (r * 180 / 320);
-                if (a < 0) {
-                    a = 0;
-                }
-                uint32_t cr = (rgb >> 16) & 0xFF, cg = (rgb >> 8) & 0xFF,
-                         cb = rgb & 0xFF;
-                cr = (cr * a + 255 * (255 - a)) / 255;
-                cg = (cg * a + 255 * (255 - a)) / 255;
-                cb = (cb * a + 255 * (255 - a)) / 255;
-                put_pixel(x, y, FB_RGB(cr, cg, cb));
+                put_pixel(x, y, rgb);
             }
         }
     }
@@ -97,13 +101,20 @@ static const uint32_t bar_colors[6] = {
 #define CX  (800 / 2)
 #define CY  (480 / 2)
 
+/* Bounding box of the final-scale logo, with margin. */
+#define LOGO_X0  (CX - 120)
+#define LOGO_Y0  (CY - 100)
+#define LOGO_W   240
+#define LOGO_H   200
+
 static void stage_ripple(void)
 {
-    /* One ring every 160 ms, six rings: 0.96 s total, then a short beat */
+    /* Five rings, one every 160 ms: 0.8 s total. Thin rings on a
+     * small bounding box keep the pixel cost low. */
+    static const int radii[5] = { 24, 64, 104, 144, 184 };
     int step;
-    for (step = 0; step < 6; step++) {
-        int r = 24 + step * 44;
-        draw_ring(CX, CY, r, 6, SOFT_BLUE);
+    for (step = 0; step < 5; step++) {
+        draw_ring(CX, CY, radii[step], 5, SOFT_BLUE);
         wait_us(160000);
     }
     wait_us(100000);
@@ -112,7 +123,7 @@ static void stage_ripple(void)
 static void stage_logo_pop(void)
 {
     /* Ease-out pop: scale grows 1 -> 8 with decaying steps.
-     * Each frame clears to white and redraws, ~7 frames in 1.0 s. */
+     * Each frame clears ONLY the logo box (not the whole screen). */
     static const int scales[] = { 1, 2, 3, 4, 5, 6, 7, 8 };
     int i;
     int glyph_w = 64, gap = 16;
@@ -123,32 +134,32 @@ static void stage_logo_pop(void)
         int x0 = CX - total / 2;
         int y0 = CY - (16 * s) / 2;
 
-        fb_fill_screen(WHITE);
+        fb_fill_rect(LOGO_X0, LOGO_Y0, LOGO_W, LOGO_H, WHITE);
         fb_draw_char(x0, y0, 'C', s, NAVY);
         fb_draw_char(x0 + glyph_w + gap, y0, '1', s, NAVY);
 
         /* ease-out: fast first, slower at the end */
-        wait_us(60000 + i * 40000);
+        wait_us(50000 + i * 40000);
     }
     wait_us(120000);
 }
 
 static void stage_bar_fill(void)
 {
-    /* Gradient bar under the logo fills left to right in ~1.2 s:
-     * each color block sweeps in over 200 ms in thin columns. */
+    /* Gradient bar under the logo sweeps left to right in 6 px steps
+     * (66 steps instead of 396 single-pixel draws) over ~1.3 s. */
     int i, col;
     int bar_y = CY + 96;
     int bar_h = 10;
 
     for (i = 0; i < 6; i++) {
         int x0 = 200 + i * 66;           /* 6 blocks x 66 px = 396 px wide */
-        for (col = 0; col < 66; col++) {
-            fb_fill_rect(x0 + col, bar_y, 1, bar_h, bar_colors[i]);
-            wait_us(3000);               /* 66*6*3ms = ~1.2 s */
+        for (col = 0; col < 66; col += 6) {
+            fb_fill_rect(x0 + col, bar_y, 6, bar_h, bar_colors[i]);
+            wait_us(10000);              /* 11*6*10ms = ~660 ms per pass */
         }
     }
-    wait_us(250000);
+    wait_us(300000);
 }
 
 void boot_anim_play(void)
