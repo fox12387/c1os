@@ -7,5 +7,5 @@ enable_uart=1
 init_uart_clock=48000000
 init_uart_baud=115200
 
-# Optional: free PL011 from onboard Bluetooth (uncomment if console is noisy)
-# dtoverlay=disable-bt
+# Free PL011 from onboard Bluetooth so UART0 reaches GPIO14/15 (required:/n# the C1 OS serial shell talks to the PL011 at 0x3F201000, not the mini UART).
+dtoverlay=disable-bt

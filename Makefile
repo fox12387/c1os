@@ -11,7 +11,7 @@ CFLAGS  := -Wall -Wextra -ffreestanding -nostdlib -fno-builtin \
 LDFLAGS := -nostdlib -T kernel.ld
 OBJ     := build/boot.o build/vectors.o build/uart.o build/printf.o \
            build/exceptions.o build/timer.o build/fb.o build/mmu.o \
-           build/boot_anim.o build/main.o
+           build/boot_anim.o build/shell.o build/main.o
 IMG     := kernel8.img
 ELF     := kernel8.elf
 
@@ -46,6 +46,9 @@ build/mmu.o: src/mmu.c | build
 	$(CC) $(CFLAGS) -c $< -o $@
 
 build/boot_anim.o: src/boot_anim.c | build
+	$(CC) $(CFLAGS) -c $< -o $@
+
+build/shell.o: src/shell.c | build
 	$(CC) $(CFLAGS) -c $< -o $@
 
 build/main.o: src/main.c | build

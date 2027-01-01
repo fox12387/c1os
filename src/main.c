@@ -15,6 +15,7 @@
 #include "fb.h"
 #include "boot_anim.h"
 #include "mmu.h"
+#include "shell.h"
 
 /* UDF #0: a permanently undefined instruction - guaranteed to raise
  * a synchronous exception routed to EL1 on both QEMU and real silicon.
@@ -63,9 +64,9 @@ void main(void)
     timer_init();
     irq_enable();                /* unmask PSTATE.I - heartbeats start */
 
-    /* Sleep until the next timer IRQ; the handler prints heartbeats.
-     * WFI wakes on an unmasked interrupt - the standard idle idiom. */
-    for (;;) {
-        __asm__ volatile("wfi");
-    }
+    /* M6: interactive shell over UART0 - the serial console is the
+     * keyboard. Silence the 1 Hz heartbeat first so it cannot overwrite
+     * the prompt while you are typing. */
+    timer_set_quiet(1);
+    shell_run();
 }

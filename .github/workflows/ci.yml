@@ -100,6 +100,20 @@ jobs:
           assert non_white > 1000, "screen appears blank - pattern not drawn"
           EOF
 
+      - name: Shell test (M6) - feed commands over serial
+        run: |
+          # Second QEMU run with commands piped into the serial console:
+          # help, an unknown command, and fill (blue screen).
+          ( sleep 16; printf "help\r\n"; sleep 2; printf "badcmd\r\n"; \
+            sleep 1; printf "fill 3366ff\r\n"; sleep 4 ) | \
+            timeout 40 qemu-system-aarch64 -M raspi3b \
+              -kernel kernel8.img -serial stdio -display none > shell.log 2>&1 || true
+          cat -A shell.log | tail -n 30
+          grep -q "^M6: shell ready" shell.log
+          grep -q "^  fill <rrggbb>   - fill screen with color" shell.log
+          grep -q "^unknown command: badcmd (try help)" shell.log
+          grep -q "^screen filled with #3366ff" shell.log
+
       - name: Upload serial log and screen capture
         uses: actions/upload-artifact@v4
         with:

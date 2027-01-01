@@ -53,6 +53,7 @@ static inline uint32_t mmio_read32(uintptr_t addr)
 }
 
 static volatile uint32_t uptime_ticks;
+static volatile int heartbeat_quiet;
 
 /* Read the 64-bit counter safely: CLO can wrap between the two 32-bit
  * reads, so sample low-high-low and retry until stable. */
@@ -67,6 +68,11 @@ static uint32_t read_clo(void)
     } while (hi != 0 && lo2 < lo1);
 
     return lo2;
+}
+
+void timer_set_quiet(int quiet)
+{
+    heartbeat_quiet = quiet;
 }
 
 void timer_init(void)
@@ -105,6 +111,8 @@ void timer_irq_handler(void)
     mmio_write32(ST_C1, read_clo() + TICKS_PER_SECOND);
 
     uptime_ticks++;
-    printf("M3: heartbeat %d (system timer IRQ, uptime 0x%x s)\n",
-           (int)uptime_ticks, uptime_ticks);
+    if (!heartbeat_quiet) {
+        printf("M3: heartbeat %d (system timer IRQ, uptime 0x%x s)\n",
+               (int)uptime_ticks, uptime_ticks);
+    }
 }

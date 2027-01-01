@@ -26,6 +26,9 @@ void irq_enable(void);
  * heartbeat line per tick. Safe to call on spurious IRQs. */
 void timer_irq_handler(void);
 
+/* Set to 1 to silence the per-second heartbeat print (shell mode). */
+void timer_set_quiet(int quiet);
+
 /* Number of elapsed 1-second ticks since timer_init(). */
 uint32_t timer_uptime_seconds(void);
 

@@ -17,8 +17,9 @@ aarch64-none-elf-gcc %FLAGS% -c src/timer.c -o build/timer.o || goto :fail
 aarch64-none-elf-gcc %FLAGS% -c src/fb.c -o build/fb.o || goto :fail
 aarch64-none-elf-gcc %FLAGS% -c src/mmu.c -o build/mmu.o || goto :fail
 aarch64-none-elf-gcc %FLAGS% -c src/boot_anim.c -o build/boot_anim.o || goto :fail
+aarch64-none-elf-gcc %FLAGS% -c src/shell.c -o build/shell.o || goto :fail
 aarch64-none-elf-gcc %FLAGS% -c src/main.c -o build/main.o || goto :fail
-aarch64-none-elf-gcc %FLAGS% -nostdlib -T kernel.ld -o kernel8.elf build/boot.o build/vectors.o build/uart.o build/printf.o build/exceptions.o build/timer.o build/fb.o build/mmu.o build/boot_anim.o build/main.o || goto :fail
+aarch64-none-elf-gcc %FLAGS% -nostdlib -T kernel.ld -o kernel8.elf build/boot.o build/vectors.o build/uart.o build/printf.o build/exceptions.o build/timer.o build/fb.o build/mmu.o build/boot_anim.o build/shell.o build/main.o || goto :fail
 aarch64-none-elf-objcopy -O binary kernel8.elf kernel8.img || goto :fail
 
 echo Build OK: kernel8.img
