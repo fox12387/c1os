@@ -57,6 +57,7 @@ jobs:
           grep -q "^M2: exception returned to execution" serial.log
           # Assert M4 framebuffer: mailbox request succeeded
           grep -q "^M4: framebuffer ready 800x480x32" serial.log
+          grep -q "^M4: boot animation played" serial.log
           grep -q "^M4: test pattern drawn" serial.log
           # Assert M5 MMU + caches: identity map on, caches enabled,
           # hardware translation walk passes, cacheable RAM works

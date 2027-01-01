@@ -13,6 +13,7 @@
 #include "exceptions.h"
 #include "timer.h"
 #include "fb.h"
+#include "boot_anim.h"
 #include "mmu.h"
 
 /* UDF #0: a permanently undefined instruction - guaranteed to raise
@@ -47,6 +48,9 @@ void main(void)
         printf("M4: framebuffer ready %dx%dx32 (ptr 0x", fb_width(), fb_height());
         printf_x64(fb_base());
         printf(", pitch %d)\n", fb_pitch());
+
+        boot_anim_play();
+        printf("M4: boot animation played\n");
 
         fb_draw_test_pattern();
         printf("M4: test pattern drawn (color blocks + C1)\n");
