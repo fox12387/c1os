@@ -25,13 +25,15 @@ jobs:
           make CROSS=aarch64-linux-gnu-
           aarch64-linux-gnu-size kernel8.elf
 
-      - name: Boot test in QEMU (raspi3b)
+      - name: Boot test in QEMU (raspi3b) + screen capture
         run: |
-          # Boot the kernel headless; QEMU runs until timeout because the
-          # kernel sleeps forever after printing. exit code 124 is expected.
-          timeout 20 qemu-system-aarch64 -M raspi3b \
-              -kernel kernel8.img -serial stdio -display none \
-              > serial.log 2>&1 || true
+          # Boot the kernel with serial to a file and the QEMU monitor on
+          # stdio; after 6 s issue "screendump" to grab the framebuffer
+          # (M4 screen content), then quit. exit code 124 is tolerated.
+          ( sleep 6; echo "screendump screen.ppm"; sleep 1; echo quit ) | \
+            timeout 20 qemu-system-aarch64 -M raspi3b \
+              -kernel kernel8.img -serial file:serial.log \
+              -display none -monitor stdio > qemu_mon.log 2>&1 || true
           echo "--- serial output ---"
           cat -A serial.log
           # Assert the M0 acceptance line (with CR) is present exactly once
@@ -53,15 +55,43 @@ jobs:
           grep -q "^ELR_EL1 = 0x" serial.log
           grep -q "^FAR_EL1 = 0x" serial.log
           grep -q "^M2: exception returned to execution" serial.log
+          # Assert M4 framebuffer: mailbox request succeeded
+          grep -q "^M4: framebuffer ready 800x480x32" serial.log
+          grep -q "^M4: test pattern drawn" serial.log
           # Assert M3 timer interrupts: at least 3 one-second heartbeats
           grep -q "^M3: arming system timer" serial.log
           HB=$(grep -c "^M3: heartbeat" serial.log)
           echo "heartbeat count: $HB"
           [ "$HB" -ge 3 ]
           grep -q "^M3: heartbeat 3" serial.log
+          # Assert the screen capture really shows drawn content: the ppm
+          # must exist and contain >1000 non-white pixels (color blocks
+          # + C1 glyphs on a white background)
+          ls -la screen.ppm
+          python3 - <<'EOF'
+          with open("screen.ppm", "rb") as f:
+              magic = f.readline().strip()
+              assert magic == b"P6", f"bad ppm magic: {magic}"
+              dims = f.readline().split()
+              w, h = int(dims[0]), int(dims[1])
+              f.readline()  # maxval
+              data = f.read()
+          assert (w, h) == (800, 480), f"unexpected size {w}x{h}"
+          non_white = 0
+          px = 0
+          for i in range(0, len(data), 3):
+              r, g, b = data[i], data[i+1], data[i+2]
+              if (r, g, b) != (255, 255, 255):
+                  non_white += 1
+              px += 1
+          print(f"screen {w}x{h}: {non_white}/{px} non-white pixels")
+          assert non_white > 1000, "screen appears blank - pattern not drawn"
+          EOF
 
-      - name: Upload serial log artifact
+      - name: Upload serial log and screen capture
         uses: actions/upload-artifact@v4
         with:
-          name: serial-log
-          path: serial.log
+          name: serial-log-and-screenshot
+          path: |
+            serial.log
+            screen.ppm

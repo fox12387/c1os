@@ -1,20 +1,22 @@
 /*
- * main.c - C1 OS C entry point (Milestone M3).
+ * main.c - C1 OS C entry point (Milestone M4).
  * Called from boot.S (el1_entry) after EL1 drop and stack setup.
  *
- * M3 adds the BCM2837 System Timer + interrupts: after the M1/M2
- * self-tests the kernel unmasks IRQ line 1 (timer match), enables
- * interrupts on the CPU, and prints a heartbeat once per second.
+ * M4 lights up the screen: the framebuffer is requested from the
+ * VideoCore through the mailbox property channel, a white test
+ * pattern (color blocks + centered "C1") is drawn, and then the M3
+ * one-second heartbeat continues on the serial console.
  */
 
 #include "uart.h"
 #include "printf.h"
 #include "exceptions.h"
 #include "timer.h"
+#include "fb.h"
 
 /* UDF #0: a permanently undefined instruction - guaranteed to raise
  * a synchronous exception routed to EL1 on both QEMU and real silicon.
- * Since M3 the handler reports it and RESUMES past it (ELR += 4). */
+ * The handler reports it and RESUMES past it (ELR += 4). */
 static void trigger_test_exception(void)
 {
     __asm__ volatile(".word 0x00000000");
@@ -36,6 +38,18 @@ void main(void)
     printf("M2: exception vector table installed\n");
     printf("M2: triggering test exception (undefined instruction)\n");
     trigger_test_exception();
+
+    printf("M4: requesting framebuffer from VideoCore (mailbox)\n");
+    if (fb_init() != 0) {
+        printf("M4: ERROR - framebuffer request failed\n");
+    } else {
+        printf("M4: framebuffer ready %dx%dx32 (ptr 0x", fb_width(), fb_height());
+        printf_x64(fb_base());
+        printf(", pitch %d)\n", fb_pitch());
+
+        fb_draw_test_pattern();
+        printf("M4: test pattern drawn (color blocks + C1)\n");
+    }
 
     printf("M3: arming system timer (1 Hz heartbeat on IRQ line 1)\n");
     timer_init();
