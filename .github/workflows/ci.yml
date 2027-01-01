@@ -45,13 +45,20 @@ jobs:
           grep -q "^dec: 42 -7" serial.log
           grep -q "^hex: 0xdeadbeef 0x80000" serial.log
           grep -q "^chr: C1" serial.log
-          # Assert M2 exception path: vector table fires, registers printed
+          # Assert M2 exception path: vector table fires, registers printed,
+          # execution resumes past the faulting instruction (ELR + 4)
           grep -q "^M2: exception vector table installed" serial.log
           grep -q "EXCEPTION" serial.log
           grep -q "^ESR_EL1 = 0x" serial.log
           grep -q "^ELR_EL1 = 0x" serial.log
           grep -q "^FAR_EL1 = 0x" serial.log
-          grep -q "System halted by exception handler" serial.log
+          grep -q "^M2: exception returned to execution" serial.log
+          # Assert M3 timer interrupts: at least 3 one-second heartbeats
+          grep -q "^M3: arming system timer" serial.log
+          HB=$(grep -c "^M3: heartbeat" serial.log)
+          echo "heartbeat count: $HB"
+          [ "$HB" -ge 3 ]
+          grep -q "^M3: heartbeat 3" serial.log
 
       - name: Upload serial log artifact
         uses: actions/upload-artifact@v4

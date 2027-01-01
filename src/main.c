@@ -1,18 +1,20 @@
 /*
- * main.c - C1 OS C entry point (Milestone M2).
+ * main.c - C1 OS C entry point (Milestone M3).
  * Called from boot.S (el1_entry) after EL1 drop and stack setup.
  *
- * M2 installs the exception vector table and deliberately triggers a
- * synchronous exception (undefined instruction) to prove the whole
- * path works: vector -> stub -> handler -> ESR/ELR/FAR report -> halt.
+ * M3 adds the BCM2837 System Timer + interrupts: after the M1/M2
+ * self-tests the kernel unmasks IRQ line 1 (timer match), enables
+ * interrupts on the CPU, and prints a heartbeat once per second.
  */
 
 #include "uart.h"
 #include "printf.h"
 #include "exceptions.h"
+#include "timer.h"
 
 /* UDF #0: a permanently undefined instruction - guaranteed to raise
- * a synchronous exception routed to EL1 on both QEMU and real silicon */
+ * a synchronous exception routed to EL1 on both QEMU and real silicon.
+ * Since M3 the handler reports it and RESUMES past it (ELR += 4). */
 static void trigger_test_exception(void)
 {
     __asm__ volatile(".word 0x00000000");
@@ -35,9 +37,13 @@ void main(void)
     printf("M2: triggering test exception (undefined instruction)\n");
     trigger_test_exception();
 
-    /* Execution must never reach here; if it does, the vector table is broken */
-    printf("M2: ERROR - exception did not fire\n");
+    printf("M3: arming system timer (1 Hz heartbeat on IRQ line 1)\n");
+    timer_init();
+    irq_enable();                /* unmask PSTATE.I - heartbeats start */
+
+    /* Sleep until the next timer IRQ; the handler prints heartbeats.
+     * WFI wakes on an unmasked interrupt - the standard idle idiom. */
     for (;;) {
-        __asm__ volatile("wfe");
+        __asm__ volatile("wfi");
     }
 }
