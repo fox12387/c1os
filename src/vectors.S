@@ -92,8 +92,7 @@ exc_stub:
     stp     x28, x29, [sp, #224]
     str     x30,      [sp, #240]
     str     x26,      [sp, #248]  /* park the kind code            */
-    ldp     x26, x27, [sp, #272]  /* recover ORIGINAL x26/x27      */
-    stp     x26, x27, [sp, #208]  /* frame slots for resume        */
+    ldp     x26, x27, [sp, #256]  /* recover ORIGINAL x26/x27      */
 
     ldr     x0,  [sp, #248]       /* x0 = kind                     */
     mov     x1, sp                /* x1 = register frame           */
@@ -117,8 +116,8 @@ exc_stub:
     ldp     x24, x25, [sp, #192]
     ldp     x28, x29, [sp, #224]
     ldr     x30,      [sp, #240]
-    ldp     x26, x27, [sp, #272]  /* last: original x26/x27 from entry */
-    add     sp, sp, #288          /* 272 frame + 16 byte VECTOR push */
+    ldp     x26, x27, [sp, #208]  /* last: x26/x27 into their slots */
+    add     sp, sp, #272
     eret
 
 1:  wfe                          /* handler asked to halt          */
