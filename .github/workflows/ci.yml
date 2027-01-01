@@ -45,6 +45,13 @@ jobs:
           grep -q "^dec: 42 -7" serial.log
           grep -q "^hex: 0xdeadbeef 0x80000" serial.log
           grep -q "^chr: C1" serial.log
+          # Assert M2 exception path: vector table fires, registers printed
+          grep -q "^M2: exception vector table installed" serial.log
+          grep -q "EXCEPTION" serial.log
+          grep -q "^ESR_EL1 = 0x" serial.log
+          grep -q "^ELR_EL1 = 0x" serial.log
+          grep -q "^FAR_EL1 = 0x" serial.log
+          grep -q "System halted by exception handler" serial.log
 
       - name: Upload serial log artifact
         uses: actions/upload-artifact@v4

@@ -67,6 +67,28 @@ static void print_hex(uint32_t val)
     }
 }
 
+/* Exactly 8 lowercase hex digits, zero-padded */
+static void print_hex_pad(uint32_t val)
+{
+    static const char digits[] = "0123456789abcdef";
+    char buf[8];
+
+    for (int i = 7; i >= 0; i--) {
+        buf[i] = digits[val & 0xF];
+        val >>= 4;
+    }
+    for (int i = 0; i < 8; i++) {
+        emit(buf[i]);
+    }
+}
+
+/* 64-bit value as 16 hex digits, zero-padded */
+void printf_x64(uint64_t value)
+{
+    print_hex_pad((uint32_t)(value >> 32));
+    print_hex_pad((uint32_t)value);
+}
+
 void printf(const char *fmt, ...)
 {
     va_list ap;

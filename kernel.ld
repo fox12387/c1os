@@ -14,6 +14,11 @@ SECTIONS
         *(.text*)
     }
 
+    /* Exception vector table: VBAR_EL1 requires 2048-byte alignment */
+    .vectors : ALIGN(2048) {
+        KEEP(*(.vectors))
+    }
+
     .rodata : ALIGN(8) {
         *(.rodata*)
     }
