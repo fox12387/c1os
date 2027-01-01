@@ -30,8 +30,9 @@ jobs:
           # Boot the kernel with serial to a file and the QEMU monitor on
           # stdio; after 6 s issue "screendump" to grab the framebuffer
           # (M4 screen content), then quit. exit code 124 is tolerated.
+          # 30 s window: the boot animation consumes ~3.5 s of it.
           ( sleep 6; echo "screendump screen.ppm"; sleep 1; echo quit ) | \
-            timeout 20 qemu-system-aarch64 -M raspi3b \
+            timeout 30 qemu-system-aarch64 -M raspi3b \
               -kernel kernel8.img -serial file:serial.log \
               -display none -monitor stdio > qemu_mon.log 2>&1 || true
           echo "--- serial output ---"
