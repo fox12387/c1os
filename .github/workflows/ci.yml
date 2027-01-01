@@ -58,6 +58,13 @@ jobs:
           # Assert M4 framebuffer: mailbox request succeeded
           grep -q "^M4: framebuffer ready 800x480x32" serial.log
           grep -q "^M4: test pattern drawn" serial.log
+          # Assert M5 MMU + caches: identity map on, caches enabled,
+          # hardware translation walk passes, cacheable RAM works
+          grep -q "^M5: MMU on (identity map), D-cache + I-cache enabled" serial.log
+          grep -q "^M5: sctlr M=1 C=1 I=1" serial.log
+          grep -q "^M5: AT kernel 0x80000 -> PAR 0x.* (ok)" serial.log
+          grep -q "^M5: AT uart 0x3F201000 -> PAR 0x.* (ok)" serial.log
+          grep -q "^M5: cache memory test ok" serial.log
           # Assert M3 timer interrupts: at least 3 one-second heartbeats
           grep -q "^M3: arming system timer" serial.log
           HB=$(grep -c "^M3: heartbeat" serial.log)

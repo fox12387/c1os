@@ -10,7 +10,7 @@ CFLAGS  := -Wall -Wextra -ffreestanding -nostdlib -fno-builtin \
            -march=armv8-a -mcmodel=small -Iinclude
 LDFLAGS := -nostdlib -T kernel.ld
 OBJ     := build/boot.o build/vectors.o build/uart.o build/printf.o \
-           build/exceptions.o build/timer.o build/fb.o build/main.o
+           build/exceptions.o build/timer.o build/fb.o build/mmu.o build/main.o
 IMG     := kernel8.img
 ELF     := kernel8.elf
 
@@ -39,6 +39,9 @@ build/timer.o: src/timer.c | build
 	$(CC) $(CFLAGS) -c $< -o $@
 
 build/fb.o: src/fb.c | build
+	$(CC) $(CFLAGS) -c $< -o $@
+
+build/mmu.o: src/mmu.c | build
 	$(CC) $(CFLAGS) -c $< -o $@
 
 build/main.o: src/main.c | build

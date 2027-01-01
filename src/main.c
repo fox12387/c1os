@@ -13,6 +13,7 @@
 #include "exceptions.h"
 #include "timer.h"
 #include "fb.h"
+#include "mmu.h"
 
 /* UDF #0: a permanently undefined instruction - guaranteed to raise
  * a synchronous exception routed to EL1 on both QEMU and real silicon.
@@ -50,6 +51,9 @@ void main(void)
         fb_draw_test_pattern();
         printf("M4: test pattern drawn (color blocks + C1)\n");
     }
+
+    printf("M5: bringing up MMU (identity map) and caches\n");
+    mmu_init();
 
     printf("M3: arming system timer (1 Hz heartbeat on IRQ line 1)\n");
     timer_init();
