@@ -64,12 +64,11 @@ void main(void)
     timer_init();
     irq_enable();                /* unmask PSTATE.I - heartbeats start */
 
-    /* M6: interactive shell over UART0 - the serial console is the
-     * keyboard. Let the FIRST heartbeat fire (it proves the IRQ path
-     * works end-to-end), then silence the heartbeat so it cannot
-     * overwrite the prompt while you are typing. */
+    /* M6: interactive shell over UART0. Let the FIRST heartbeat fire
+     * (proof the IRQ path works end-to-end), then go quiet so beats
+     * cannot overwrite the prompt while you are typing. */
     while (timer_uptime_seconds() == 0) {
-        /* wait for the first timer IRQ to print heartbeat 1 */
+        __asm__ volatile("wfi");
     }
     timer_set_quiet(1);
     shell_run();
