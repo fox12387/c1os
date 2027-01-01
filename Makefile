@@ -9,7 +9,7 @@ CFLAGS  := -Wall -Wextra -ffreestanding -nostdlib -fno-builtin \
            -fno-stack-protector -mgeneral-regs-only -O2 \
            -march=armv8-a -mcmodel=small -Iinclude
 LDFLAGS := -nostdlib -T kernel.ld
-OBJ     := build/boot.o build/uart.o build/main.o
+OBJ     := build/boot.o build/uart.o build/printf.o build/main.o
 IMG     := kernel8.img
 ELF     := kernel8.elf
 
@@ -23,6 +23,9 @@ build/boot.o: src/boot.S | build
 	$(CC) $(CFLAGS) -c $< -o $@
 
 build/uart.o: src/uart.c | build
+	$(CC) $(CFLAGS) -c $< -o $@
+
+build/printf.o: src/printf.c | build
 	$(CC) $(CFLAGS) -c $< -o $@
 
 build/main.o: src/main.c | build

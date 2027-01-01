@@ -112,3 +112,17 @@ void uart_puts(const char *s)
         uart_putc(*s++);
     }
 }
+
+/* Nonzero while the RX FIFO holds at least one unread byte (FR.RXFE == 0) */
+int uart_has_rx(void)
+{
+    return (mmio_read32(UART0_FR) & FR_RXFE) == 0;
+}
+
+/* Blocking read: wait until the RX FIFO is non-empty, then take one byte */
+char uart_getc(void)
+{
+    while (!uart_has_rx()) {
+    }
+    return (char)(mmio_read32(UART0_DR) & 0xFF);
+}

@@ -10,8 +10,9 @@ if not exist build mkdir build
 
 aarch64-none-elf-gcc %FLAGS% -c src/boot.S -o build/boot.o || goto :fail
 aarch64-none-elf-gcc %FLAGS% -c src/uart.c -o build/uart.o || goto :fail
+aarch64-none-elf-gcc %FLAGS% -c src/printf.c -o build/printf.o || goto :fail
 aarch64-none-elf-gcc %FLAGS% -c src/main.c -o build/main.o || goto :fail
-aarch64-none-elf-gcc %FLAGS% -nostdlib -T kernel.ld -o kernel8.elf build/boot.o build/uart.o build/main.o || goto :fail
+aarch64-none-elf-gcc %FLAGS% -nostdlib -T kernel.ld -o kernel8.elf build/boot.o build/uart.o build/printf.o build/main.o || goto :fail
 aarch64-none-elf-objcopy -O binary kernel8.elf kernel8.img || goto :fail
 
 echo Build OK: kernel8.img

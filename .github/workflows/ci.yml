@@ -39,6 +39,12 @@ jobs:
           LINES=$(grep -c "C1 OS boot ok" serial.log)
           echo "boot message count: $LINES"
           [ "$LINES" -eq 1 ]
+          # Assert every M1 printf conversion specifier self-test line
+          grep -q "^M1 printf self-test" serial.log
+          grep -q "^str: hello from C1" serial.log
+          grep -q "^dec: 42 -7" serial.log
+          grep -q "^hex: 0xdeadbeef 0x80000" serial.log
+          grep -q "^chr: C1" serial.log
 
       - name: Upload serial log artifact
         uses: actions/upload-artifact@v4
