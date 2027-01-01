@@ -227,10 +227,21 @@ static const uint8_t *glyph_lookup(char c)
 
 void fb_draw_char(int x, int y, char c, int scale, uint32_t color)
 {
+    fb_draw_char_rows(x, y, c, scale, color, 0, 16);
+}
+
+/* Draw only glyph scanlines [row0, row1) - used by the boot animation
+ * to reveal the logo progressively from the top. */
+void fb_draw_char_rows(int x, int y, char c, int scale, uint32_t color,
+                       int row0, int row1)
+{
     const uint8_t *g = glyph_lookup(c);
     int row, col, sx, sy;
 
-    for (row = 0; row < 16; row++) {
+    if (row0 < 0) row0 = 0;
+    if (row1 > 16) row1 = 16;
+
+    for (row = row0; row < row1; row++) {
         uint8_t bits = g[row];
         for (col = 0; col < 8; col++) {
             if (bits & (0x80u >> col)) {

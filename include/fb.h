@@ -33,6 +33,11 @@ void fb_fill_rect(int x, int y, int w, int h, uint32_t color);
  * magnified by 'scale' in both axes. */
 void fb_draw_char(int x, int y, char c, int scale, uint32_t color);
 
+/* Draw only glyph scanlines [row0, row1) of the 8x16 glyph - lets the
+ * boot animation reveal the logo progressively. */
+void fb_draw_char_rows(int x, int y, char c, int scale, uint32_t color,
+                       int row0, int row1);
+
 /* M4 acceptance pattern: white background, a row of color blocks
  * near the top, and a large centered "C1" in dark navy. */
 void fb_draw_test_pattern(void);
